@@ -4,10 +4,12 @@ import { backendUrl, currency } from '../App'
 import { toast } from 'react-toastify'
 import { getThumbnail } from '../utils/imageUtils'
 import { SEASONS } from '../utils/seasons'
+import PhotoEditor from '../components/PhotoEditor'
 
 const List = ({ token }) => {
 
   const [list, setList] = useState([])
+  const [editingPhotos, setEditingPhotos] = useState(null)
 
   const fetchList = async () => {
     try {
@@ -63,6 +65,11 @@ const List = ({ token }) => {
     }
   }
 
+  const onPhotosSaved = (id, image) => {
+    setList((prev) => prev.map((p) => (p._id === id ? { ...p, image } : p)))
+    setEditingPhotos(null)
+  }
+
   useEffect(() => {
     fetchList()
   }, [])
@@ -86,9 +93,20 @@ const List = ({ token }) => {
         {/* ------ Product List ------ */}
 
         {
-          list.map((item, index) => (
-            <div className='grid grid-cols-[1fr_3fr_1fr] md:grid-cols-[1fr_3fr_1fr_1fr_2fr_1fr] items-center gap-2 py-1 px-2 border text-sm' key={index}>
-              <img className='w-12' src={getThumbnail(item.image[0])} alt="" loading='lazy' />
+          list.map((item) => (
+            <div key={item._id}>
+            <div className='grid grid-cols-[1fr_3fr_1fr] md:grid-cols-[1fr_3fr_1fr_1fr_2fr_1fr] items-center gap-2 py-1 px-2 border text-sm'>
+              <div>
+                <img className='w-12' src={getThumbnail(item.image[0])} alt="" loading='lazy' />
+                <button
+                  type='button'
+                  onClick={() => setEditingPhotos((current) => (current === item._id ? null : item._id))}
+                  aria-expanded={editingPhotos === item._id}
+                  className='mt-1 text-xs underline whitespace-nowrap'
+                >
+                  Photos ({item.image.length})
+                </button>
+              </div>
               <p>{item.name}</p>
               <p>{item.category}</p>
               <p>{currency}{item.price}</p>
@@ -105,6 +123,15 @@ const List = ({ token }) => {
                 ))}
               </div>
               <p onClick={()=>removeProduct(item._id)} className='text-right md:text-center cursor-pointer text-lg'>X</p>
+            </div>
+            {editingPhotos === item._id && (
+              <PhotoEditor
+                product={item}
+                token={token}
+                onSaved={(image) => onPhotosSaved(item._id, image)}
+                onClose={() => setEditingPhotos(null)}
+              />
+            )}
             </div>
           ))
         }
